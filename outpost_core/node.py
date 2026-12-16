@@ -12,7 +12,7 @@ from datetime import datetime
 from typing import Any, Dict, Optional
 
 from .power import PowerBudget
-from .timeutil import fmt, parse
+from .timeutil import fmt, parse_ms, to_ms
 
 CAPABILITIES = ["process", "store"]
 
@@ -55,12 +55,20 @@ class OutpostNode:
     # -- inbound ----------------------------------------------------------
     def handle_assignment(self, pkt: Dict[str, Any], now: datetime) -> Dict[str, Any]:
         """Answer a coordinator offer with an ack. The node always has the
-        final say (OTF-1: an assignment is an offer, not a command)."""
+        final say (OTF-1: an assignment is an offer, not a command).
+
+        Raises ValueError if `acceptBy` is not a valid OTF-1 timestamp: such
+        a packet is not valid OTF-1, and without a deadline the node cannot
+        tell whether the offer is stale."""
         task = pkt["task"]
+        accept_by = parse_ms(pkt.get("acceptBy"))
+        if accept_by is None:
+            raise ValueError(f"assignment acceptBy is not an OTF-1 timestamp: "
+                             f"{pkt.get('acceptBy')!r}")
         reason = None
         if self.power.mode == "safe":
             reason = "safe-mode"
-        elif now > parse(pkt["acceptBy"]):
+        elif to_ms(now) > accept_by:
             reason = "expired"
         elif task["action"] not in CAPABILITIES:
             reason = "unsupported"
