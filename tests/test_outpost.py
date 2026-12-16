@@ -81,21 +81,23 @@ def test_node_status_and_assignment_flow():
     st = node.status(NOW)
     assert st["node"]["capabilities"] == ["process", "store"] and st["seq"] == 0
 
-    offer = {"source": {"id": "fleet-coordinator", "role": "coordinator"},
-             "task": {"id": "T-1", "action": "process"},
+    offer = {"version": "OTF-1", "kind": "assignment", "timestamp": "2026-11-21T12:00:00Z",
+             "source": {"id": "fleet-coordinator", "role": "coordinator"},
+             "destination": "depot-1", "seq": 7,
+             "task": {"id": "T-1", "action": "process", "location": {"zone": "surface"}},
              "acceptBy": "2026-11-21T12:00:10Z"}
     ack = node.handle_assignment(offer, NOW)
     assert ack["result"] == "accepted" and node.status(NOW)["task"]["state"] == "active"
 
-    busy = node.handle_assignment({**offer, "task": {"id": "T-2", "action": "store"}}, NOW)
+    busy = node.handle_assignment({**offer, "task": {**offer["task"], "id": "T-2", "action": "store"}}, NOW)
     assert (busy["result"], busy["reason"]) == ("rejected", "busy")
 
-    late = node.handle_assignment({**offer, "task": {"id": "T-3", "action": "store"}},
+    late = node.handle_assignment({**offer, "task": {**offer["task"], "id": "T-3", "action": "store"}},
                                   NOW + timedelta(seconds=30))
     assert late["reason"] == "expired"
 
     unsupported = OutpostNode("d2", PowerBudget(1000, 900)).handle_assignment(
-        {**offer, "task": {"id": "T-4", "action": "capture"}}, NOW)
+        {**offer, "task": {**offer["task"], "id": "T-4", "action": "capture"}}, NOW)
     assert unsupported["reason"] == "unsupported"
 
 
