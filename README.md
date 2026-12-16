@@ -4,7 +4,12 @@
 
 ## Status: early -- first software is in
 
-Built and tested (`pip install pytest jsonschema && python -m pytest`):
+Built and tested (`pip install pytest jsonschema && python -m pytest`). Every
+packet the outpost sends is checked against the
+[OTF-1](https://github.com/Overby-Industries/telemetry-protocol) and
+[ADV-1](https://github.com/Overby-Industries/ai-roundtable) schemas when they
+can be found: set `OTF1_SCHEMA` and `ADV1_SCHEMA`, or check those repos out
+next to this one. CI always does.
 
 - **`outpost_core.docking`** -- deterministic docking/handoff scheduler.
   Higher priority wins; equal-priority ties are broken by ETA but recorded as
@@ -15,6 +20,10 @@ Built and tested (`pip install pytest jsonschema && python -m pytest`):
 - **`outpost_core.node`** -- the outpost as an OTF-1 fleet node: emits
   `status`, answers coordinator `assignment`s with `ack`s (it always has the
   final say), and ingests reclaimer `event`s into a feedstock inventory.
+- **`outpost_core.timeutil`** -- reads and writes timestamps by OTF-1's own
+  rules (telemetry-protocol `docs/canonical-form.md`): a malformed or
+  out-of-range `acceptBy` is refused instead of crashing the node or being
+  trusted, and every timestamp the outpost writes is in canonical form.
 - **`outpost_core.advisory`** -- turns an eligible contention into an ADV-1
   advisory request for [`ai-roundtable`](https://github.com/Overby-Industries/ai-roundtable).
 

@@ -14,5 +14,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.x"
+      - name: Check out telemetry-protocol (OTF-1 schema)
+        uses: actions/checkout@v4
+        with:
+          repository: Overby-Industries/telemetry-protocol
+          path: telemetry-protocol
+      - name: Check out ai-roundtable (ADV-1 schema)
+        uses: actions/checkout@v4
+        with:
+          repository: Overby-Industries/ai-roundtable
+          path: ai-roundtable
       - run: pip install pytest jsonschema
-      - run: python -m pytest -q
+      - name: Test, holding every outbound packet to OTF-1 and ADV-1
+        env:
+          OTF1_SCHEMA: telemetry-protocol/schema/otf-1.schema.json
+          ADV1_SCHEMA: ai-roundtable/schemas/advisory-request.schema.json
+        run: python -m pytest -q -rs
